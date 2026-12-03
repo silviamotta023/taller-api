@@ -1,0 +1,971 @@
+{
+  "info": {
+    "_postman_id": "d64f2fd8-9303-4cdd-98cb-540459590196",
+    "name": "Taller KS - API de repuestos",
+    "description": "Orden: 1) Registro  2) Login (guarda el token solo)  3) Repuestos.\nAntes de empezar: API encendida con `npm run dev` y MySQL corriendo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    },
+    {
+      "key": "email",
+      "value": "admin@tallerks.com"
+    },
+    {
+      "key": "password",
+      "value": "secreto1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "repuestoId",
+      "value": "1"
+    },
+    {
+      "key": "skuNuevo",
+      "value": "TOR-000001"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticación",
+      "item": [
+        {
+          "name": "Registro (201 o 400 si ya existe)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 creado o 400 correo repetido\", () => pm.expect(pm.response.code).to.be.oneOf([201, 400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registro con errores (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"correo-malo\",\n  \"password\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const e = pm.response.json().errores;",
+                  "pm.test(\"Trae errores por campo\", () => pm.expect(e).to.be.an(\"object\"));",
+                  "pm.test(\"Error en email\", () => pm.expect(e).to.have.property(\"email\"));",
+                  "pm.test(\"Error en password\", () => pm.expect(e).to.have.property(\"password\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login (200 + guarda token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().token;",
+                  "pm.test(\"Devuelve un token\", () => pm.expect(token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"token\", token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login con clave incorrecta (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login sin datos (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const e = pm.response.json().errores;",
+                  "pm.test(\"Trae errores por campo\", () => pm.expect(e).to.be.an(\"object\"));",
+                  "pm.test(\"Error en email\", () => pm.expect(e).to.have.property(\"email\"));",
+                  "pm.test(\"Error en password\", () => pm.expect(e).to.have.property(\"password\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Repuestos",
+      "item": [
+        {
+          "name": "Raíz de la API (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar repuestos (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es un arreglo\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obtener repuesto por id (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos/{{repuestoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos",
+                "{{repuestoId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae sku\", () => pm.expect(pm.response.json()).to.have.property(\"sku\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obtener repuesto inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos",
+                "99999"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear repuesto (201 + guarda id)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"{{skuNuevo}}\",\n  \"nombre\": \"Tornillo hexagonal M8\",\n  \"categoria\": \"Tornillería\",\n  \"marca\": \"Genérica\",\n  \"compatibilidad\": \"Universal\",\n  \"precio\": 600,\n  \"stock\": 100,\n  \"stock_minimo\": 20,\n  \"ubicacion\": \"Cajón 1\",\n  \"proveedor\": \"Ferretería Sur\",\n  \"descripcion\": \"Caja x100\",\n  \"estado\": \"activo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"skuNuevo\", \"TOR-\" + Date.now().toString().slice(-6));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"repuestoId\", pm.response.json().id);",
+                  "pm.test(\"Precio es número\", () => pm.expect(pm.response.json().precio).to.be.a(\"number\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear con SKU repetido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"{{skuNuevo}}\",\n  \"nombre\": \"Tornillo hexagonal M8\",\n  \"categoria\": \"Tornillería\",\n  \"marca\": \"Genérica\",\n  \"compatibilidad\": \"Universal\",\n  \"precio\": 600,\n  \"stock\": 100,\n  \"stock_minimo\": 20,\n  \"ubicacion\": \"Cajón 1\",\n  \"proveedor\": \"Ferretería Sur\",\n  \"descripcion\": \"Caja x100\",\n  \"estado\": \"activo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const e = pm.response.json().errores;",
+                  "pm.test(\"Trae errores por campo\", () => pm.expect(e).to.be.an(\"object\"));",
+                  "pm.test(\"Error en sku\", () => pm.expect(e).to.have.property(\"sku\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear con datos malos (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"A\",\n  \"nombre\": \"\",\n  \"categoria\": \"Otra\",\n  \"precio\": -5,\n  \"stock\": 1.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const e = pm.response.json().errores;",
+                  "pm.test(\"Trae errores por campo\", () => pm.expect(e).to.be.an(\"object\"));",
+                  "pm.test(\"Error en sku\", () => pm.expect(e).to.have.property(\"sku\"));",
+                  "pm.test(\"Error en nombre\", () => pm.expect(e).to.have.property(\"nombre\"));",
+                  "pm.test(\"Error en categoria\", () => pm.expect(e).to.have.property(\"categoria\"));",
+                  "pm.test(\"Error en marca\", () => pm.expect(e).to.have.property(\"marca\"));",
+                  "pm.test(\"Error en precio\", () => pm.expect(e).to.have.property(\"precio\"));",
+                  "pm.test(\"Error en stock\", () => pm.expect(e).to.have.property(\"stock\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear sin token (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"{{skuNuevo}}\",\n  \"nombre\": \"Tornillo hexagonal M8\",\n  \"categoria\": \"Tornillería\",\n  \"marca\": \"Genérica\",\n  \"compatibilidad\": \"Universal\",\n  \"precio\": 600,\n  \"stock\": 100,\n  \"stock_minimo\": 20,\n  \"ubicacion\": \"Cajón 1\",\n  \"proveedor\": \"Ferretería Sur\",\n  \"descripcion\": \"Caja x100\",\n  \"estado\": \"activo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reemplazar con PUT (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos/{{repuestoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos",
+                "{{repuestoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"{{skuNuevo}}\",\n  \"nombre\": \"Tornillo hexagonal M10\",\n  \"categoria\": \"Tornillería\",\n  \"marca\": \"Genérica\",\n  \"compatibilidad\": \"Universal\",\n  \"precio\": 750,\n  \"stock\": 100,\n  \"stock_minimo\": 20,\n  \"ubicacion\": \"Cajón 1\",\n  \"proveedor\": \"Ferretería Sur\",\n  \"descripcion\": \"Caja x100\",\n  \"estado\": \"activo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nombre actualizado\", () => pm.expect(pm.response.json().nombre).to.eql(\"Tornillo hexagonal M10\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT incompleto (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos/{{repuestoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos",
+                "{{repuestoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Solo el nombre\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const e = pm.response.json().errores;",
+                  "pm.test(\"Trae errores por campo\", () => pm.expect(e).to.be.an(\"object\"));",
+                  "pm.test(\"Error en sku\", () => pm.expect(e).to.have.property(\"sku\"));",
+                  "pm.test(\"Error en precio\", () => pm.expect(e).to.have.property(\"precio\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar parcial con PATCH (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos/{{repuestoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos",
+                "{{repuestoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 55\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Stock = 55\", () => pm.expect(pm.response.json().stock).to.eql(55));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH con dato malo (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos/{{repuestoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos",
+                "{{repuestoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"precio\": \"mucho\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const e = pm.response.json().errores;",
+                  "pm.test(\"Trae errores por campo\", () => pm.expect(e).to.be.an(\"object\"));",
+                  "pm.test(\"Error en precio\", () => pm.expect(e).to.have.property(\"precio\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH vacío (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos/{{repuestoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos",
+                "{{repuestoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const e = pm.response.json().errores;",
+                  "pm.test(\"Trae errores por campo\", () => pm.expect(e).to.be.an(\"object\"));",
+                  "pm.test(\"Error en _general\", () => pm.expect(e).to.have.property(\"_general\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH inexistente (404)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos",
+                "99999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Borrar sin token (401)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos/{{repuestoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos",
+                "{{repuestoId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Borrar repuesto (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos/{{repuestoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos",
+                "{{repuestoId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Borrar de nuevo (404)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/repuestos/{{repuestoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repuestos",
+                "{{repuestoId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
